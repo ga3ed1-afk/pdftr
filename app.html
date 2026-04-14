@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguistPDF - مترجم PDF</title>
+  <meta name="description" content="أداة لترجمة ملفات PDF إلى العربية باستخدام الذكاء الاصطناعي" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cairo:wght@200..1000&family=Changa:wght@200..800&family=Scheherazade+New:wght@400;700&family=Markazi+Text:wght@400..700&family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- FileSaver -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <!-- JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- jsPDF + html2canvas for improved Arabic support -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════ HEADER ═══════════════════════ -->
+  <header id="app-header">
+
+    <!-- Right: Logo + Upload -->
+    <div class="hdr-side">
+      <div class="logo-box">
+        <i data-lucide="languages"></i>
+      </div>
+      <button id="btn-upload-trigger" class="hdr-btn" title="رفع ملف PDF">
+        <i data-lucide="upload"></i>
+        <span class="lbl">رفع</span>
+      </button>
+      <input type="file" id="file-upload" accept="application/pdf, image/png, image/jpeg, image/webp" style="display:none" />
+    </div>
+
+    <!-- Center: Controls -->
+    <div class="hdr-center">
+
+      <!-- Page nav -->
+      <div class="ctrl-grp">
+        <button id="prev-page" title="الصفحة السابقة"><i data-lucide="chevron-right"></i></button>
+        <span id="page-display"><span id="page-num">0</span> / <span id="page-count">0</span></span>
+        <button id="next-page" title="الصفحة التالية"><i data-lucide="chevron-left"></i></button>
+      </div>
+
+      <!-- Zoom -->
+      <div class="ctrl-grp">
+        <button id="zoom-out" title="تصغير"><i data-lucide="minus"></i></button>
+        <span id="zoom-level">100%</span>
+        <button id="zoom-in" title="تكبير"><i data-lucide="plus"></i></button>
+      </div>
+
+      <div class="ctrl-sep" style="display:none" id="sep1"></div>
+
+      <!-- Styling -->
+      <div id="styling-controls">
+        <button class="style-btn" data-style="bold" title="عريض"><i data-lucide="bold"></i></button>
+        <button class="style-btn" data-style="italic" title="مائل"><i data-lucide="italic"></i></button>
+        <div class="ctrl-sep"></div>
+        <button class="style-btn" data-style="align-right" title="يمين"><i data-lucide="align-right"></i></button>
+        <button class="style-btn" data-style="align-center" title="وسط"><i data-lucide="align-center"></i></button>
+        <button class="style-btn" data-style="align-left" title="يسار"><i data-lucide="align-left"></i></button>
+        <div class="ctrl-sep"></div>
+        <button class="style-btn" data-style="text-zoom-in" title="تكبير النص"><span class="style-char">A+</span></button>
+        <button class="style-btn" data-style="text-zoom-out" title="تصغير النص"><span class="style-char">A-</span></button>
+        <div class="ctrl-sep"></div>
+        <button class="style-btn" data-style="auto-format" title="تنسيق تلقائي"><i data-lucide="wand-2"></i></button>
+        <button class="style-btn" data-style="exact-copy" title="نسخة مطابقة"><i data-lucide="copy"></i></button>
+        <div class="color-wrap" title="لون النص">
+          <i data-lucide="palette"></i>
+          <input type="color" id="text-color-picker" />
+        </div>
+        <button class="style-btn" data-style="highlight-text" title="تظليل"><i data-lucide="highlighter"></i></button>
+        <div class="ctrl-sep"></div>
+        <button id="btn-reset-style" class="style-btn" title="إعادة ضبط"><i data-lucide="rotate-ccw"></i></button>
+        <div class="ctrl-sep"></div>
+        <select id="line-height-selector" class="hdr-select" title="تباعد الأسطر">
+          <option value="leading-none">1.0</option>
+          <option value="leading-tight">1.25</option>
+          <option value="leading-snug">1.37</option>
+          <option value="leading-normal">1.5</option>
+          <option value="leading-relaxed" selected>1.6</option>
+          <option value="leading-loose">2.0</option>
+        </select>
+        <div class="ctrl-sep"></div>
+        <select id="font-selector" class="hdr-select font-amiri">
+          <option value="font-amiri">أميري</option>
+          <option value="font-cairo">القاهرة</option>
+          <option value="font-tajawal">تجوّل</option>
+          <option value="font-changa">تشانجا</option>
+          <option value="font-markazi">مركزي</option>
+          <option value="font-almarai">المراعي</option>
+          <option value="font-alyamama">اليمامة الكوفي</option>
+          <option value="font-scheherazade">شهرزاد</option>
+          <option value="font-aljazeera">الجزيرة</option>
+          <option value="font-sans">نظام</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Left: Actions -->
+    <div class="hdr-side">
+      <button id="btn-translate-page" title="ترجمة الصفحة">
+        <i data-lucide="languages"></i>
+        <span class="lbl">ترجم</span>
+      </button>
+
+      <button id="btn-print" class="hdr-action" title="طباعة">
+        <i data-lucide="printer"></i>
+        <span class="lbl">طباعة</span>
+      </button>
+
+      <div class="export-wrap">
+        <button id="btn-export-menu" class="hdr-action" title="تصدير">
+          <i data-lucide="download"></i>
+          <span class="lbl">تصدير</span>
+        </button>
+        <div id="export-menu">
+          <button class="export-opt" data-type="pdf"><i data-lucide="file-down" style="color:#ef4444"></i> تصدير كـ PDF</button>
+          <button class="export-opt" data-type="word"><i data-lucide="file-text" style="color:#3b82f6"></i> تصدير كـ Word</button>
+          <button class="export-opt" data-type="epub"><i data-lucide="book" style="color:#16a34a"></i> تصدير كـ EPUB</button>
+          <button class="export-opt" data-type="jpg"><i data-lucide="image" style="color:#f97316"></i> تصدير كـ JPG</button>
+          <button class="export-opt" data-type="txt"><i data-lucide="file-type" style="color:#64748b"></i> تصدير كـ TXT</button>
+        </div>
+      </div>
+
+      <button id="btn-settings" title="الإعدادات">
+        <i data-lucide="settings"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════ MOBILE TABS ═══════════════════════ -->
+  <div id="mobile-tabs">
+    <button id="tab-original">الأصلية</button>
+    <button id="tab-translated">المترجمة</button>
+  </div>
+
+  <!-- ═══════════════════════ WORKSPACE ═══════════════════════ -->
+  <div id="workspace">
+    <!-- Result Panel (Right in RTL DOM order) -->
+    <aside id="result-scroll-area">
+      <div id="result-loading-indicator" class="loading-overlay">
+        <div class="loading-box">
+          <svg class="spin-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span id="result-loading-text">جاري المعالجة...</span>
+        </div>
+      </div>
+
+      <div id="result-content">
+        <div id="result-placeholder" class="placeholder">
+          <i data-lucide="languages"></i>
+          <p>قم برفع ملف PDF ثم اضغط على ترجمة.</p>
+          <button id="btn-placeholder-translate" class="ph-btn" disabled>
+            <i data-lucide="languages"></i> ترجمة
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- PDF Panel (Left in RTL DOM order) -->
+    <main id="pdf-scroll-area">
+      <div id="loading-indicator" class="loading-overlay">
+        <div class="loading-box">
+          <svg class="spin-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span id="loading-text">جاري المعالجة...</span>
+        </div>
+      </div>
+
+      <div id="pdf-container" class="hidden">
+        <canvas id="pdf-canvas"></canvas>
+        <div id="text-layer" class="textLayer"></div>
+      </div>
+
+      <div id="pdf-placeholder" class="placeholder">
+        <i data-lucide="file-text"></i>
+        <p>قم برفع ملف PDF لعرضه هنا.</p>
+        <button id="btn-placeholder-upload" class="ph-btn">
+          <i data-lucide="upload"></i> رفع ملف
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══════════════════════ SETTINGS MODAL ═══════════════════════ -->
+  <div id="settings-modal">
+    <div class="modal-box">
+      <h2>⚙️ إعدادات API</h2>
+      <label for="api-key-input">مفتاح Gemini API</label>
+      <input type="password" id="api-key-input" placeholder="AIza..." dir="ltr" />
+      <br>
+      <label for="api-model-select" style="margin-top:10px; display:block;">النموذج (Model)</label>
+      <select id="api-model-select" dir="ltr" style="width:100%; margin-top:5px; margin-bottom:15px; padding:0.5rem; border-radius:0.5rem; border:1px solid #cbd5e1; color:#000;">
+        <option value="gemini-3-flash-preview">Gemini 3 Flash Preview</option>
+        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview</option>
+        <option value="gemini-3.1-flash-lite-preview">Gemini 3.1 Flash Lite Preview</option>
+        <option value="gemini-pro-latest">Gemini Pro Latest</option>
+        <option value="gemini-flash-latest" selected>Gemini Flash Latest</option>
+        <option value="gemini-flash-lite-latest">Gemini Flash Latest lite</option>
+      </select>
+      <p class="modal-hint">
+        احصل على مفتاحك مجاناً من
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="modal-link">Google AI Studio</a>
+      </p>
+      <div class="modal-footer">
+        <button id="modal-save" class="btn-save">حفظ</button>
+        <button id="modal-cancel" class="btn-cancel">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════ SCRIPTS ═══════════════════════ -->
+  <!-- pdfjs from unpkg (mirrors npm exactly) -->
+  <script src="https://unpkg.com/pdfjs-dist@2.16.105/build/pdf.min.js"></script>
+
+  <script src="app.js"></script>
+
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>
